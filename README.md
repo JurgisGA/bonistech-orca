@@ -1,12 +1,12 @@
 # bonistech-orca
 
-Privāts Orca v1.4.324 izmēģinājums Railway ar Claude Code un Codex CLI. Šis serviss pats nesāk izstrādi un nepieslēdzas hscode. Nav publiskas tīmekļa saskarnes. Komandas izpilda Railway konteinerā. Datoram nav jāpaliek ieslēgtam.
+Privāts Orca v1.4.324 izmēģinājums Railway ar Claude Code un Codex CLI. Šis serviss pats nesāk izstrādi un nepieslēdzas hscode. Pārlūka piekļuve pēc noklusējuma ir izslēgta. Komandas izpilda Railway konteinerā. Datoram nav jāpaliek ieslēgtam.
 
 ## Izvietošana
 
 1. Railway panelī izvēlies New Project → Deploy from GitHub Repo → JurgisGA/bonistech-orca. Ja repozitorija nav sarakstā, piešķir Railway GitHub lietotnei piekļuvi tikai šim repozitorijam.
 2. Projektā pievieno Volume (Ctrl/Cmd + K → Volume), izvēlies Orca servisu un norādi precīzu ceļu `/data`. Pirmā palaišana bez diska apzināti apstāsies. Pēc diska pievienošanas piemēro izmaiņas un izvieto atkārtoti.
-3. Atstāj vienu repliku. Izslēdz Serverless miega režīmu. Ja pieejami resursu limiti, sāc ar 2 vCPU un 4 GB RAM. Neveido publisku domēnu vai TCP proxy. Nav nepieciešams PORT, publisks healthcheck, Start Command vai API atslēgas. Nemaini kopējo workspace tēriņu limitu.
+3. Atstāj vienu repliku. Izslēdz Serverless miega režīmu. Ja pieejami resursu limiti, sāc ar 2 vCPU un 4 GB RAM. Domēnam factory.bonistech.com iestati portu 6768. Railway Variables pievieno ORCA_WEB_PASSWORD (ieteicamas 32 nejaušas ASCII rakstzīmes bez atstarpēm). Lietotājvārds ir admin. Lieto tikai HTTPS. Kad Orca prasa ierīces pievienošanu, Railway konsolē palaid `pilot pair` un privāti ievadi iegūto saiti klientā. Nav nepieciešams PORT, publisks healthcheck, Start Command vai API atslēgas. Nemaini kopējo workspace tēriņu limitu.
 4. Deploy Logs meklē `Orca status OK` un `Orchestration task-list OK`. Railway Active viens pats nepierāda orķestrēšanas gatavību. Ja kāds signāls trūkst, nepieslēdz aģentu kontus.
 5. Lieto Railway CLI, lai atvērtu SSH sesiju. Izpildi `railway login`, tad `railway link` tukšā mapē, izvēlies šo projektu un servisu, tad `railway ssh`. Lokāls serveris nav vajadzīgs.
 6. Konteinerā izpildi `pilot check`. Kļūdas gadījumā atver `pilot shell` un privāti apskati `tail -n 40 ~/last-server-log`. Šajā žurnālā var būt slepena savienošanas saite. Nesūti to čatā un nekopē GitHub.
@@ -29,6 +29,6 @@ Pieslēdz kontus tikai pakalpojumu sniedzēju autentifikācijas lapās. Ja pied�
 
 ## Tehniskās robežas
 
-Orca klausās tikai 127.0.0.1:6768. Piekļuve sākotnēji tikai ar Railway SSH. Žurnāls ir privāts un īslaicīgs. Railway atkārto neveiksmīgu palaišanu līdz trim reizēm. Orca arhīva kontrolsummu salīdzina ar tās pašas versijas publicēto sarakstu. Claude un Codex CLI versijas nosaka npm būvēšanas laikā. Mainot versijas, atkārto pārbaudes.
+Orca klausās tikai 127.0.0.1:6769. Ārējais ports 6768 apkalpo tīmekļa klientu un autentificētus WebSocket savienojumus. Žurnāls ir privāts un īslaicīgs. Railway atkārto neveiksmīgu palaišanu līdz trim reizēm. Orca arhīva kontrolsummu salīdzina ar tās pašas versijas publicēto sarakstu. Claude un Codex CLI versijas nosaka npm būvēšanas laikā. Mainot versijas, atkārto pārbaudes.
 
 [Orca serveris](https://orca.dev/docs/remote-servers) · [Orķestrēšana](https://orca.dev/docs/cli/orchestration) · [Railway SSH](https://docs.railway.com/cli/ssh) · [Railway diski](https://docs.railway.com/guides/volumes)
