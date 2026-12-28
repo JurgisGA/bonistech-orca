@@ -9,6 +9,7 @@ if [[ $EUID == 0 ]]; then
 fi
 cd "$HOME"
 case "${1:-serve}" in
+  pair) exec orca-ide pair --address wss://factory.bonistech.com ;;
   shell) exec /bin/bash --noprofile --norc -i ;;
   check)
     claude --version
@@ -17,12 +18,15 @@ case "${1:-serve}" in
     orca-ide orchestration task-list --json
     exit 0 ;;
   serve) ;;
-  *) echo 'Usage: pilot serve|shell|check' >&2; exit 2 ;;
+  *) echo 'Usage: pilot serve|shell|check|pair' >&2; exit 2 ;;
 esac
 if [[ -n ${RAILWAY_PROJECT_ID:-} && ${RAILWAY_VOLUME_MOUNT_PATH:-} != /data ]]; then
   echo 'Pilot stopped. Attach a Railway volume at /data before signing in.' >&2
   exit 1
 fi
+node /opt/gateway.cjs &
+gateway=$!
+unset ORCA_WEB_PASSWORD
 # Pairing URLs are credentials. Keep all runtime output off Railway logs.
 log=$(mktemp /tmp/orca-private.XXXXXXXX)
 ln -sfn "$log" "$HOME/last-server-log"
@@ -42,4 +46,10 @@ echo 'Starting private Orca on loopback. Run pilot check via Railway SSH.'
   done
   echo 'Startup unconfirmed. Inspect the private log via pilot shell.' >&2
 ) &
-exec orca-ide serve --supervise --bind 127.0.0.1 --port 6768 --pairing-address 127.0.0.1 --refuse-public >"$log" 2>&1
+orca-ide serve --supervise --bind 127.0.0.1 --port 6769 --pairing-address wss://factory.bonistech.com --refuse-public --no-pairing >"$log" 2>&1 &
+runtime=$!
+trap 'kill "$runtime" "$gateway" 2>/dev/null || true' EXIT
+trap 'exit 0' TERM INT
+wait -n "$gateway" "$runtime" || true
+echo 'Orca or web gateway exited.' >&2
+exit 1
