@@ -23,6 +23,9 @@ RUN set -eu; cd /tmp; \
     test -n "$root"; mkdir /opt/web; \
     cp -a "$root/." /opt/web/; test -s /opt/web/web-index.html; \
     test -s /opt/web/.orca-web-client-files.json; rm -rf web-src web.deb
+COPY bot-accounts.cjs patch-orca.cjs test-accounts.cjs /opt/orca-server/orcad/
+RUN cd /opt/orca-server/orcad && node test-accounts.cjs "$PWD/orcad-server.js" \
+    && node patch-orca.cjs && node --check orcad-server.js
 COPY gateway.cjs /opt/gateway.cjs
 ENV PILOT_PROFILE=orca-pilot-v2
 ENV HOME=/data/home PATH=/data/home/.local/bin:/opt/orca-server/bin:$PATH

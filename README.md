@@ -32,3 +32,12 @@ Pieslēdz kontus tikai pakalpojumu sniedzēju autentifikācijas lapās. Ja pied�
 Orca klausās tikai 127.0.0.1:6769. Ārējais ports 6768 apkalpo tīmekļa klientu un autentificētus WebSocket savienojumus. Žurnāls ir privāts un īslaicīgs. Railway atkārto neveiksmīgu palaišanu līdz trim reizēm. Orca arhīva kontrolsummu salīdzina ar tās pašas versijas publicēto sarakstu. Claude un Codex CLI versijas nosaka npm būvēšanas laikā. Mainot versijas, atkārto pārbaudes.
 
 [Orca serveris](https://orca.dev/docs/remote-servers) · [Orķestrēšana](https://orca.dev/docs/cli/orchestration) · [Railway SSH](https://docs.railway.com/cli/ssh) · [Railway diski](https://docs.railway.com/guides/volumes)
+
+## Divi Claude konti vienā Orca serverī
+
+Linux x64 versijā 1.4.324 būvēšanas laikā pielāgojam Orca čatu palaišanu. Pārbaudām oriģinālos failus, pēc izmaiņām pārrēķinām palaidēja kontrolsummas un Orca artefakta versiju. Mainot Orca versiju, jāpārskata palaišanas kods un testi.
+
+- Pirmoreiz palaižot BT1 vai BT2 Home Chat, vajag tieši divus atšķirīgus, autorizētus Claude abonementa kontus. BT1 saņem agrāk pievienoto, BT2 vēlāk pievienoto. Botu nosaukumiem jāatbilst mapēm bt1 un bt2.
+- Saistījums glabājas profila failā `pilot-claude-bindings.json` tikai kā kontu ID. Ja kāds konts vairs nav pieejams, palaišana tiek bloķēta. Kopējā aktīvā konta maiņa saistījumu nemaina.
+- Sāc jaunu čatu katram botam. Iepriekšējā konta vēsturi nepārnes. Railway konsolē `pilot accounts` rāda saglabātos saistījumus un kontu sarakstu. Katrā čatā pārbaudi `claude auth status`, pieprasot tikai e-pasta adresi.
+- Kontu izvēle attiecas uz botu Claude Home Chat sesijām. Termināļi, grupas un atsevišķi projektu darbinieki var izmantot kopējo kontu. Abiem botiem ir viens OS lietotājs, tāpēc failu piekļuve nav izolēta.

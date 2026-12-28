@@ -2,3 +2,6 @@
 !Dockerfile
 !start.sh
 !gateway.cjs
+!bot-accounts.cjs
+!patch-orca.cjs
+!test-accounts.cjs

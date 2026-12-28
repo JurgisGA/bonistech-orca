@@ -48,6 +48,20 @@ diagnose() {
 case "${1:-serve}" in
   pair) ready || { diagnose; exit 1; }; exec "$ORCA" pair --address wss://factory.bonistech.com ;;
   shell) exec /bin/bash --noprofile --norc -i ;;
+  accounts)
+    ready || exit 1
+    "$ORCA" account list --agent claude
+    python3 - "$ORCA_USER_DATA_PATH/pilot-claude-bindings.json" <<'PYTHON'
+import json, sys
+try:
+    with open(sys.argv[1]) as f:
+        pins = json.load(f)
+except FileNotFoundError:
+    sys.exit("No bindings yet. Start a new BT1 or BT2 Claude chat with both accounts signed in.")
+for key in ("bt1", "bt2"):
+    print(key.upper(), "->", ascii(pins[key]))
+PYTHON
+    exit 0 ;;
   check)
     claude --version
     codex --version
@@ -55,7 +69,7 @@ case "${1:-serve}" in
     echo "Orca runtime reachable on port 6769"
     exit 0 ;;
   serve) ;;
-  *) echo 'Usage: pilot serve|shell|check|pair' >&2; exit 2 ;;
+  *) echo 'Usage: pilot serve|shell|check|pair|accounts' >&2; exit 2 ;;
 esac
 if [[ -n ${RAILWAY_PROJECT_ID:-} && ${RAILWAY_VOLUME_MOUNT_PATH:-} != /data ]]; then
   echo 'Pilot stopped. Attach a Railway volume at /data before signing in.' >&2
