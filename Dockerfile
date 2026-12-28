@@ -24,6 +24,7 @@ RUN set -eu; cd /tmp; \
     cp -a "$root/." /opt/web/; test -s /opt/web/web-index.html; \
     test -s /opt/web/.orca-web-client-files.json; rm -rf web-src web.deb
 COPY gateway.cjs /opt/gateway.cjs
+ENV PILOT_PROFILE=orca-pilot-v2
 ENV HOME=/data/home PATH=/data/home/.local/bin:/opt/orca-server/bin:$PATH
 RUN usermod -d /data/home node && mkdir -p /data
 COPY start.sh /usr/local/bin/pilot

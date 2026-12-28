@@ -15,7 +15,12 @@ if [[ ! -x "$ORCA" ]]; then
 fi
 cd "$HOME"
 export XDG_CONFIG_HOME="$HOME/.config"
-export ORCA_USER_DATA_PATH="$XDG_CONFIG_HOME/orca"
+# Select one persistent profile for serve, pair, check and shell. Never
+# remove a lock or create another profile automatically on failure.
+case "${PILOT_PROFILE:-orca}" in
+  orca|orca-pilot-v2) export ORCA_USER_DATA_PATH="$XDG_CONFIG_HOME/${PILOT_PROFILE:-orca}" ;;
+  *) echo 'Unknown PILOT_PROFILE' >&2; exit 2 ;;
+esac
 ready() {
   timeout 12 "$ORCA" status --json | python3 -c '
 import json, socket, sys
@@ -74,9 +79,17 @@ echo 'Starting private Orca on loopback. Run pilot check via Railway SSH.'
   done
   diagnose
 ) &
+monitor=$!
 "$ORCA" serve --bind 127.0.0.1 --port 6769 --pairing-address wss://factory.bonistech.com --refuse-public --no-pairing >"$log" 2>&1 &
 runtime=$!
-trap 'kill "$runtime" "$gateway" 2>/dev/null || true' EXIT
+shutdown() {
+  trap '' TERM INT
+  kill "$runtime" "$gateway" "$monitor" 2>/dev/null || true
+  # Keep the container alive until Orca can release its profile lock.
+  wait "$runtime" 2>/dev/null || true
+  wait "$gateway" 2>/dev/null || true
+}
+trap shutdown EXIT
 trap 'exit 0' TERM INT
 status=0
 wait -n -p stopped "$gateway" "$runtime" || status=$?
@@ -86,5 +99,8 @@ case "${stopped:-}" in
   *) component=unknown ;;
 esac
 echo "Orca process exited: component=$component status=$status" >&2
+if [[ $component == runtime && $status == 3 ]]; then
+  echo 'Orca profile in use or previous owner unverifiable. Lock preserved.' >&2
+fi
 diagnose
 exit 1
