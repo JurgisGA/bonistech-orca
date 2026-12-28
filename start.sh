@@ -34,6 +34,9 @@ diagnose() {
   echo "Orca diagnostic (no raw logs)"
   ps -u "$EUID" -o pid,ppid,stat,comm || true
   if [[ -r "$HOME/last-server-log" ]]; then
+    if grep -Eqi 'OrcadInstanceLockError|orcad_instance_lock|already owns the data root|profile lock' "$HOME/last-server-log"; then
+      echo 'Orca diagnostic: profile lock detected (not removed)'
+    fi
     grep -Eio 'EACCES|EPERM|EADDRINUSE|ENOENT|ENOSPC|GLIBC_[.0-9]+|lib[a-z0-9_.-]+[.]so[.0-9]*|SQLITE_[A-Z_]+|terminal daemon did not start|stale lock|gave up|unrecognized option|unknown flag|cannot find module|SIG[A-Z]{3,6}' "$HOME/last-server-log" | sort | uniq -c || true
   fi
 }
@@ -75,7 +78,13 @@ echo 'Starting private Orca on loopback. Run pilot check via Railway SSH.'
 runtime=$!
 trap 'kill "$runtime" "$gateway" 2>/dev/null || true' EXIT
 trap 'exit 0' TERM INT
-wait -n "$gateway" "$runtime" || true
+status=0
+wait -n -p stopped "$gateway" "$runtime" || status=$?
+case "${stopped:-}" in
+  "$gateway") component=gateway ;;
+  "$runtime") component=runtime ;;
+  *) component=unknown ;;
+esac
+echo "Orca process exited: component=$component status=$status" >&2
 diagnose
-echo 'Orca or web gateway exited.' >&2
 exit 1
