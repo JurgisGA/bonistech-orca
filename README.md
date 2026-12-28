@@ -1,1 +1,34 @@
 # bonistech-orca
+
+Privāts Orca v1.4.324 izmēģinājums Railway ar Claude Code un Codex CLI. Šis serviss pats nesāk izstrādi un nepieslēdzas hscode. Nav publiskas tīmekļa saskarnes. Komandas izpilda Railway konteinerā. Datoram nav jāpaliek ieslēgtam.
+
+## Izvietošana
+
+1. Railway panelī izvēlies New Project → Deploy from GitHub Repo → JurgisGA/bonistech-orca. Ja repozitorija nav sarakstā, piešķir Railway GitHub lietotnei piekļuvi tikai šim repozitorijam.
+2. Projektā pievieno Volume (Ctrl/Cmd + K → Volume), izvēlies Orca servisu un norādi precīzu ceļu `/data`. Pirmā palaišana bez diska apzināti apstāsies. Pēc diska pievienošanas piemēro izmaiņas un izvieto atkārtoti.
+3. Atstāj vienu repliku. Izslēdz Serverless miega režīmu. Ja pieejami resursu limiti, sāc ar 2 vCPU un 4 GB RAM. Neveido publisku domēnu vai TCP proxy. Nav nepieciešams PORT, publisks healthcheck, Start Command vai API atslēgas. Nemaini kopējo workspace tēriņu limitu.
+4. Deploy Logs meklē `Orca status OK` un `Orchestration task-list OK`. Railway Active viens pats nepierāda orķestrēšanas gatavību. Ja kāds signāls trūkst, nepieslēdz aģentu kontus.
+5. Lieto Railway CLI, lai atvērtu SSH sesiju. Izpildi `railway login`, tad `railway link` tukšā mapē, izvēlies šo projektu un servisu, tad `railway ssh`. Lokāls serveris nav vajadzīgs.
+6. Konteinerā izpildi `pilot check`. Kļūdas gadījumā atver `pilot shell` un privāti apskati `tail -n 40 ~/last-server-log`. Šajā žurnālā var būt slepena savienošanas saite. Nesūti to čatā un nekopē GitHub.
+7. Ja abas pārbaudes veiksmīgas, izpildi `pilot shell` un tālāk pa vienai komandai kā lietotājs node.
+
+```bash
+orca-ide skills install --skill orca-cli --skill orchestration
+orca-ide account add --agent claude
+orca-ide account add --agent codex
+orca-ide account list
+```
+
+Pieslēdz kontus tikai pakalpojumu sniedzēju autentifikācijas lapās. Ja piedāvā vienīgi maksas API vai lokālu callback, ko nevari pabeigt, apstājies. Kontu reģistrācija vēl neapstiprina abonementa norēķinus. SSH piekļuve šim servisam dod piekļuvi arī kontu datiem.
+
+## Pārbaudes pēc palaišanas
+
+- No `pilot shell` izpildi `date -u > ~/restart-test`. Pārstartē servisu, pieslēdzies vēlreiz un no `pilot shell` pārbaudi `cat ~/restart-test` un `orca-ide account list`.
+- Atsevišķā izmēģinājuma repozitorijā pārbaudi divus secīgus uzdevumus, darbinieka avāriju, atkārtotu piešķiršanu un dublikātu novēršanu. Šī konfigurācija vēl neievieš automātisku darbu atlasi no GitHub un nepārbauda produkciju.
+- Ja izmēģinājumu pārtrauc, atsauc piešķirtās kontu piekļuves un izdzēs tikai izmēģinājuma servisu un tā disku.
+
+## Tehniskās robežas
+
+Orca klausās tikai 127.0.0.1:6768. Piekļuve sākotnēji tikai ar Railway SSH. Žurnāls ir privāts un īslaicīgs. Railway atkārto neveiksmīgu palaišanu līdz trim reizēm. Orca arhīva kontrolsummu salīdzina ar tās pašas versijas publicēto sarakstu. Claude un Codex CLI versijas nosaka npm būvēšanas laikā. Mainot versijas, atkārto pārbaudes.
+
+[Orca serveris](https://orca.dev/docs/remote-servers) · [Orķestrēšana](https://orca.dev/docs/cli/orchestration) · [Railway SSH](https://docs.railway.com/cli/ssh) · [Railway diski](https://docs.railway.com/guides/volumes)
