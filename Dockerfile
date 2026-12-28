@@ -15,6 +15,15 @@ RUN set -eu; cd /tmp; \
     test -x /opt/orca-server/bin/orca-ide; rm "$file" checksums
 RUN npm install -g --no-audit --no-fund @anthropic-ai/claude-code @openai/codex \
     && claude --version && codex --version && npm cache clean --force
+RUN set -eu; cd /tmp; \
+    deb="orca-ide_${ORCA_RELEASE#v}_$(dpkg --print-architecture).deb"; \
+    curl -fsSL --retry 3 "https://github.com/stablyai/orca/releases/download/$ORCA_RELEASE/$deb" -o web.deb; \
+    dpkg-deb -x web.deb web-src; \
+    root="$(find web-src -type d -path '*/resources/app.asar.unpacked/out/renderer' -print -quit)"; \
+    test -n "$root"; mkdir /opt/web; \
+    cp -a "$root/." /opt/web/; test -s /opt/web/web-index.html; \
+    test -s /opt/web/.orca-web-client-files.json; rm -rf web-src web.deb
+COPY gateway.cjs /opt/gateway.cjs
 ENV HOME=/data/home PATH=/data/home/.local/bin:/opt/orca-server/bin:$PATH
 RUN usermod -d /data/home node && mkdir -p /data
 COPY start.sh /usr/local/bin/pilot
