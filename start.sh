@@ -46,6 +46,11 @@ diagnose() {
   fi
 }
 case "${1:-serve}" in
+  mobile)
+    ready || { diagnose; exit 1; }
+    key=$(<"$ORCA_USER_DATA_PATH/gateway-mobile.key")
+    [[ "$key" =~ ^[0-9a-f]{64}$ ]] || { echo 'Mobile gateway key unavailable' >&2; exit 1; }
+    exec "$ORCA" pair --mobile --address "wss://factory.bonistech.com/orca-mobile?k=$key" ;;
   pair) ready || { diagnose; exit 1; }; exec "$ORCA" pair --address wss://factory.bonistech.com ;;
   shell) exec /bin/bash --noprofile --norc -i ;;
   accounts)
@@ -69,7 +74,7 @@ PYTHON
     echo "Orca runtime reachable on port 6769"
     exit 0 ;;
   serve) ;;
-  *) echo 'Usage: pilot serve|shell|check|pair|accounts' >&2; exit 2 ;;
+  *) echo 'Usage: pilot serve|shell|check|pair|mobile|accounts' >&2; exit 2 ;;
 esac
 if [[ -n ${RAILWAY_PROJECT_ID:-} && ${RAILWAY_VOLUME_MOUNT_PATH:-} != /data ]]; then
   echo 'Pilot stopped. Attach a Railway volume at /data before signing in.' >&2

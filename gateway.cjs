@@ -10,11 +10,43 @@ const secret = process.env.ORCA_WEB_PASSWORD || ''
 const hash = s => crypto.createHash('sha256').update(s).digest()
 const expected = hash('Basic '+Buffer.from('admin:'+secret).toString('base64'))
 const enabled = /^[!-~]{20,128}$/.test(secret)
+// The mobile endpoint is an extra admission check, never an Orca device token.
+// Keep it stable across redeploys. Never forward its query string to Orca.
+function loadMobileKey() {
+  const file = process.env.ORCA_USER_DATA_PATH + '/gateway-mobile.key'
+  try {
+    fs.writeFileSync(file, crypto.randomBytes(32).toString('hex'), {flag:'wx', mode:0o600})
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error
+  }
+  const key = fs.readFileSync(file, 'utf8')
+  if (!/^[a-f0-9]{64}$/.test(key)) throw new Error('Invalid mobile key')
+  return key
+}
+let mobileDigest
+if (enabled && process.env.ORCA_USER_DATA_PATH) {
+  try {
+    fs.mkdirSync(process.env.ORCA_USER_DATA_PATH, {recursive:true, mode:0o700})
+    mobileDigest = hash('/orca-mobile?k=' + loadMobileKey())
+  } catch {
+    console.error('Mobile gateway disabled: check profile directory and gateway-mobile.key')
+  }
+}
+function secureHost(req) {
+  return enabled && req.headers.host === host && req.headers['x-forwarded-proto'] === 'https'
+}
+function mobileUpgrade(req) {
+  const origin = req.headers.origin
+  return mobileDigest && secureHost(req) &&
+    (origin === undefined || origin === 'https://'+host || origin === 'https://'+host+':443') &&
+    crypto.timingSafeEqual(mobileDigest, hash(req.url))
+}
 function authorized(req) {
-  return enabled && req.headers.host === host && req.headers['x-forwarded-proto'] === 'https' &&
+  return secureHost(req) &&
     crypto.timingSafeEqual(expected, hash(req.headers.authorization || ''))
 }
 const server = http.createServer((req,res)=>{
+  res.setHeader('X-Factory-Gateway','mobile-v1')
   res.setHeader('Cache-Control','private, no-store')
   res.setHeader('X-Frame-Options','DENY')
   res.setHeader('Referrer-Policy','no-referrer')
@@ -29,9 +61,11 @@ const server = http.createServer((req,res)=>{
   fs.createReadStream(root+file).on('error',()=>res.destroy()).pipe(res)
 })
 server.on('upgrade',(req,socket,head)=>{
-  if (!authorized(req) || req.headers.origin !== 'https://'+host || req.headers.upgrade?.toLowerCase()!=='websocket' || req.method!=='GET' || !req.url.startsWith('/')) return socket.destroy()
+  const mobile = mobileUpgrade(req)
+  const browser = authorized(req) && req.headers.origin === 'https://'+host && !req.url.startsWith('/orca-mobile')
+  if ((!mobile && !browser) || req.headers.upgrade?.toLowerCase()!=='websocket' || req.method!=='GET' || !req.url.startsWith('/')) return socket.destroy()
   const upstream=net.connect(6769,'127.0.0.1',()=>{
-    const lines=['GET '+req.url+' HTTP/1.1','Host: '+host,'Connection: Upgrade','Upgrade: websocket','Origin: https://'+host]
+    const lines=['GET '+(mobile ? '/' : req.url)+' HTTP/1.1','Host: '+host,'Connection: Upgrade','Upgrade: websocket','Origin: https://'+host]
     for(const [key,value] of Object.entries(req.headers)) if(key.startsWith('sec-websocket-')) lines.push(key+': '+value)
     upstream.write(lines.join('\r\n')+'\r\n\r\n')
     if(head.length) upstream.write(head)

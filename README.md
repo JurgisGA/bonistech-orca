@@ -2,6 +2,14 @@
 
 Privāts Orca v1.4.324 izmēģinājums Railway ar Claude Code un Codex CLI. Šis serviss pats nesāk izstrādi un nepieslēdzas hscode. Pārlūka piekļuve pēc noklusējuma ir izslēgta. Komandas izpilda Railway konteinerā. Datoram nav jāpaliek ieslēgtam.
 
+## Orca Mobile
+
+Railway SSH terminālī izpildi `pilot mobile` un telefonā izvēlies **Scan code**. Izmanto jauno QR kodu. Pārlūkam joprojām izmanto `pilot pair` un HTTP Basic paroli. Parastā WebSocket adrese neder mobilajam klientam.
+
+Mobilais WebSocket izmanto atsevišķu adresi ar nejaušu piekļuves atslēgu, pēc tam Orca pārbauda ierīces akreditācijas datus. Atslēga nedod piekļuvi tīmekļa lapai. Saglabā QR kodu, pilno adresi un starpniekserveru žurnālus privātus. Vārteja nepārsūta šo atslēgu uz Orca. Lai atsauktu ierīci, noņem to Orca iestatījumos. Ja noplūdusi vārtejas atslēga, pārvieto profila failu `gateway-mobile.key` ārpus profila, restartē servisu un atkārtoti savieno telefonus. Vārtejas atslēgas maiņa pati par sevi neatsauc Orca ierīces.
+
+Integrācijas pārbaude izolētā vidē ar Node 24 un brīviem portiem 6768 un 6769 izmanto `node --test test-gateway.cjs`.
+
 ## Izvietošana
 
 1. Railway panelī izvēlies New Project → Deploy from GitHub Repo → JurgisGA/bonistech-orca. Ja repozitorija nav sarakstā, piešķir Railway GitHub lietotnei piekļuvi tikai šim repozitorijam.
