@@ -12,7 +12,7 @@ const source = fs.readFileSync(file, 'utf8')
 assert.throws(() => patch('unexpected version'))
 const code = patch(source)
 const root = fs.mkdtempSync(path.join(os.tmpdir(),'pilot-test-'))
-async function run({pilotClaudeAccounts:bot,TVh,Xre,Gkf,slc,wKp,ua}) {
+async function run({pilotClaudeAccounts:bot,Odp,Qa,Mno,Esh,_ka,TVh,Xre,Gkf,slc,wKp,ua}) {
   const bots = ['bt1','bt2','bt3'].map(folder => ({
     name:folder.toUpperCase(),folder,id:'id-'+folder,folderWorkspaceId:'dir-'+folder
   }))
@@ -23,10 +23,11 @@ async function run({pilotClaudeAccounts:bot,TVh,Xre,Gkf,slc,wKp,ua}) {
   const home = id => path.join(root,id)
   const router = {
     savedAccounts:()=>accounts,savedAccount:id=>accounts.find(a=>a.id===id),
-    accountHome:home, userHome:root,userConfigDir:()=>null,selectedProfile:()=>aa[0],
+    accountHome:home, userHome:root,userConfigDir:()=>null,selectedProfile:()=>({accountId:'acct1',home:home('acct1')}),
     prepareAccount: async id=>home(id)
   }
   wKp(router)
+  Odp({getPath:()=>root})
   for(const a of aa) {
     fs.mkdirSync(home(a.id))
     fs.writeFileSync(path.join(home(a.id),'.claude.json'), JSON.stringify({oauthAccount:{emailAddress:a.email}}))
@@ -47,6 +48,20 @@ async function run({pilotClaudeAccounts:bot,TVh,Xre,Gkf,slc,wKp,ua}) {
     })
     await result.beforeSpawn(null,result.env)
     const env=result.env
+    const location={...identity(name),wslDistro:null}
+    const resolve=()=>Qa('claude').resolveAccountHome({location,launchEnv:{},purpose:'identity'}, {})
+    const child={phase:'ready',accountHome:{variable:'CLAUDE_CONFIG_DIR',path:result.claudeConfigDir}}
+    assert.equal(await Mno(child,resolve),false,name+' wrongly marked for restart')
+    assert.deepEqual(await resolve(),child.accountHome)
+    const homes=new _ka({
+      launchEnv:()=>({}),requireStore:()=>({getSettings:()=>({})}),
+      getCodexLaunchPreparer:()=>null,getCodexLaunchHomeReader:()=>null
+    })
+    const record={location,provider:'claude',providerHandleChain:[]}
+    const deps={store:{getRecord:()=>record},adapter:{},launchAccountHome:homes.resolveForRecord.bind(homes)}
+    assert.deepEqual(await deps.launchAccountHome(record,'identity'),child.accountHome)
+    assert.equal(await Esh(deps,new Map([[name,{child}]]),name),false)
+    assert.equal(await Mno({...child,accountHome:{...child.accountHome,path:home('other')}},resolve),true)
     assert.equal(env.CLAUDE_CONFIG_DIR,home(target(name).accountId))
 
     assert.equal(env.CLAUDE_CODE_OAUTH_TOKEN,undefined)
@@ -54,9 +69,12 @@ async function run({pilotClaudeAccounts:bot,TVh,Xre,Gkf,slc,wKp,ua}) {
   }
   assert.deepEqual(await Promise.all(['bt1','bt2'].map(launch)),aa.map(a=>home(a.id)))
   accounts.reverse()
-  router.selectedProfile=()=>aa[1]
+  router.selectedProfile=()=>({accountId:'acct2',home:home('acct2')})
   assert.deepEqual(await Promise.all(['bt2','bt1'].map(launch)),[home('acct2'),home('acct1')])
   assert.equal(target('bt3'),undefined)
+  assert.equal(bot.home(null,router,root),undefined)
+  assert.equal(bot.home({...identity('bt1'),wslDistro:'test'},router,root),undefined)
+  assert.equal((await Qa('claude').resolveAccountHome({location:identity('bt3'),launchEnv:{},purpose:'identity'}, {})).path,home('acct2'))
   assert.equal(bot.target({workspaceId:'worktree:x'},undefined,router,root),undefined)
   assert.throws(()=>target('bt2',{accountId:'acct1'}))
   assert.throws(()=>bot.verify(target('bt2'),{route:'system'},router))
@@ -75,7 +93,7 @@ async function run({pilotClaudeAccounts:bot,TVh,Xre,Gkf,slc,wKp,ua}) {
 }
 const marker=':ggO();async function fgO'
 assert.ok(code.includes(marker))
-const instrumented=code.replace(marker,':(dYt(),Aze(),_Vh(),module.exports={pilotClaudeAccounts,TVh,Xre,Gkf,slc,wKp,ua});async function fgO')
+const instrumented=code.replace(marker,':(dYt(),Aze(),_Vh(),umb(),module.exports={pilotClaudeAccounts,Odp,Qa,Mno,Esh,_ka,TVh,Xre,Gkf,slc,wKp,ua});async function fgO')
 const mod = new (require('node:module').Module)(file)
 mod.filename=file
 mod.paths=require('node:module')._nodeModulePaths(path.dirname(file))

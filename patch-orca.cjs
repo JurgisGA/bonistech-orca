@@ -21,6 +21,8 @@ function patch(source) {
     '}:t.identity,f='+hook+'.target(m,t.targetAccount,ua(),process.env.ORCA_USER_DATA_PATH);if(f&&!f.current())')
   replace(',f){let A=h.accountRecipe;if(!A||A.home!==h.claudeConfigDir)',
     ',f){let A=h.accountRecipe;'+hook+'.verify(f,A,ua());if(!A||A.home!==h.claudeConfigDir)')
+  replace('C0(ZQ,await rMn({launchEnv:e,wslDistro:t?.wslDistro??null,',
+    'C0(ZQ,'+hook+'.home(t,ua(),process.env.ORCA_USER_DATA_PATH)??await rMn({launchEnv:e,wslDistro:t?.wslDistro??null,')
   return source
 }
 module.exports = patch

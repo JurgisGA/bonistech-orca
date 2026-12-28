@@ -67,3 +67,15 @@ exports.verify = (target, recipe, router) => {
       recipe.home !== router.accountHome(target.accountId)) refuse('Claude account mismatch')
   console.info('Pilot Claude launch', target.pilotBot, digest(target.accountId).slice(0,12))
 }
+
+// Orca checks the current account again after acquisition and before sending.
+// Its global selection is only the default for unbound workspaces.
+exports.home = (location, router, root) => {
+  if (!location || location.wslDistro != null) return undefined
+  const target = exports.target(location, undefined, router, root)
+  if (!target) return undefined
+  if (!target.current()) refuse('stale Claude account')
+  const home = router.accountHome(target.accountId)
+  if (!home) refuse('missing Claude home')
+  return home
+}
