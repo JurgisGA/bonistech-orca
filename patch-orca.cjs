@@ -13,6 +13,26 @@ function patch(source) {
   // Reuse Orca's bot home registry and managed-account launch checks,
   // including its pre-spawn guard against environment overrides.
   const hook = 'pilotClaudeAccounts'
+  const context = 'e.db,e.dispatchId,Jr(),process.env.ORCA_USER_DATA_PATH'
+  const managed = hook+'.managed('+context+')'
+  replace('function zcb(e,t,r){','function zcb(e,t,r){'+hook+
+    '.installHistory(id=>({sid:Dt(id)?Ri(id):id,db:e.orchestration.getExistingOrchestrationDbForReceipts(),records:Jr()}));')
+  const ready = 'await naT(e.runtime,e.worktreeId,t,e.dispatchId),'
+  replace(ready+'n=await DZr(',ready+'e.agent==="claude"&&'+hook+
+    '.worker(t,e.runtime.getOrchestrationDb(),e.dispatchId,Jr(),process.env.ORCA_USER_DATA_PATH),n=await DZr(')
+  // Use native structured sessions even when terminal is the server default.
+  // Never downgrade a pinned worker to an unscoped terminal on failure.
+  const start = 'async function AKw(e){'
+  replace(start,start+'if(e.agent==="claude"&&'+managed+'){'+
+    'if(e.params.terminal)throw new Error("Use a new structured Claude worker");'+
+    'if(e.followUp?.retainedChat)'+hook+'.checkReuse('+context+',yR(e.followUp.retainedChat.handle,e.db)?.sessionId);'+
+    'e={...e,mode:{...e.mode,mode:"structured"},followUp:e.followUp?.retainedChat?e.followUp:e.followUp?{...e.followUp,reopen:void 0}:void 0}}')
+  const terminal = 'createTerminalAgent:async({worktreeId:a})=>{s(a);'
+  replace(terminal,terminal+'if(t==="claude"&&'+managed+')throw new Error("Claude worker requires structured mode");')
+  const read = 'this.resolverFor(n,"",s?"catalog":r)?.({launchEnv:a,location:o})'
+  replace(read,read.replace('location:o','location:n==="claude"?{...o,sessionId:t.sessionId}:o'))
+  const prepare = 'm=await d?.({launchEnv:p,location:s})??null;if(c)return c.prepared(m)'
+  replace(prepare,prepare.replace('location:s','location:i==="claude"?{...s,sessionId:t.sessionId}:s'))
   const routes = fs.readFileSync(require.resolve('./bot-accounts.cjs'),'utf8')
   source = 'const '+hook+' = (function(exports){\n'+routes+'\nreturn exports})({});\n'+source
   replace('wKp(this.router),bKp(new Qal(',
